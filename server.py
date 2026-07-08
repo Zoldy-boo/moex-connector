@@ -110,7 +110,7 @@ def get_history(
         # по умолчанию — последние 90 дней
         start = (dt.date.today() - dt.timedelta(days=90)).isoformat()
 
-    url = f"{BASE}/history/engines/stock/markets/shares/securities/{ticker}.json"
+    url = f"{BASE}/history/engines/stock/markets/shares/boards/TQBR/securities/{ticker}.json"
     rows = _get_all(url, {"from": start, "till": end}, "history")
     if not rows:
         return {"ошибка": f"Нет истории по '{ticker}' за этот период."}
@@ -202,9 +202,9 @@ def compute_indicators(ticker: str, days_back: int = 120) -> dict:
     ticker = ticker.strip().upper()
     end = dt.date.today()
     start = end - dt.timedelta(days=days_back)
-    url = f"{BASE}/history/engines/stock/markets/shares/securities/{ticker}.json"
+    url = f"{BASE}/history/engines/stock/markets/shares/boards/TQBR/securities/{ticker}.json"
     rows = _get_all(url, {"from": start.isoformat(), "till": end.isoformat()}, "history")
-    closes = [r["CLOSE"] for r in rows if r.get("CLOSE") is not None and r.get("BOARDID") == "TQBR"]
+    closes = [r["CLOSE"] for r in rows if r.get("CLOSE") is not None]
     if len(closes) < 20:
         return {"ошибка": f"Слишком мало данных по '{ticker}' для расчёта."}
 
