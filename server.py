@@ -220,4 +220,11 @@ if __name__ == "__main__":
     import os
 
     port = int(os.environ.get("PORT", 8000))
-    mcp.run(transport="http", host="0.0.0.0", port=port)
+    # host_origin_protection=False — разрешаем подключение с адреса хостинга (Render).
+    # Это безопасно: сервер отдаёт только открытые данные биржи, без паролей и действий.
+    mcp.run(
+        transport="http",
+        host="0.0.0.0",
+        port=port,
+        host_origin_protection=False,
+    )
