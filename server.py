@@ -37,6 +37,28 @@ def _table(data: dict, name: str) -> list[dict]:
     return [dict(zip(cols, row)) for row in rows]
 
 
+def _get_all(url: str, params: dict, table: str, max_rows: int = 5000) -> list[dict]:
+    """
+    Дочитать ВСЕ строки таблицы, а не только первую страницу.
+
+    Биржа отдаёт длинную историю кусками (страницами). Чтобы получить полную
+    картину, запрашиваем страницы одну за другой, пока они не закончатся.
+    """
+    all_rows: list[dict] = []
+    offset = 0
+    while True:
+        page_params = dict(params)
+        page_params["start"] = offset  # с какой строки продолжать
+        page = _table(_get(url, page_params), table)
+        if not page:
+            break
+        all_rows.extend(page)
+        offset += len(page)
+        if len(all_rows) >= max_rows:
+            break
+    return all_rows
+
+
 @mcp.tool()
 def get_quote(ticker: str) -> dict:
     """
@@ -89,8 +111,7 @@ def get_history(
         start = (dt.date.today() - dt.timedelta(days=90)).isoformat()
 
     url = f"{BASE}/history/engines/stock/markets/shares/securities/{ticker}.json"
-    data = _get(url, {"from": start, "till": end})
-    rows = _table(data, "history")
+    rows = _get_all(url, {"from": start, "till": end}, "history")
     if not rows:
         return {"ошибка": f"Нет истории по '{ticker}' за этот период."}
 
@@ -123,8 +144,11 @@ def get_candles(ticker: str, interval: int = 24, days_back: int = 30) -> dict:
     end = dt.date.today()
     start = end - dt.timedelta(days=days_back)
     url = f"{BASE}/engines/stock/markets/shares/securities/{ticker}/candles.json"
-    data = _get(url, {"interval": interval, "from": start.isoformat(), "till": end.isoformat()})
-    rows = _table(data, "candles")
+    rows = _get_all(
+        url,
+        {"interval": interval, "from": start.isoformat(), "till": end.isoformat()},
+        "candles",
+    )
     if not rows:
         return {"ошибка": f"Нет свечей по '{ticker}'."}
 
@@ -179,8 +203,7 @@ def compute_indicators(ticker: str, days_back: int = 120) -> dict:
     end = dt.date.today()
     start = end - dt.timedelta(days=days_back)
     url = f"{BASE}/history/engines/stock/markets/shares/securities/{ticker}.json"
-    data = _get(url, {"from": start.isoformat(), "till": end.isoformat()})
-    rows = _table(data, "history")
+    rows = _get_all(url, {"from": start.isoformat(), "till": end.isoformat()}, "history")
     closes = [r["CLOSE"] for r in rows if r.get("CLOSE") is not None and r.get("BOARDID") == "TQBR"]
     if len(closes) < 20:
         return {"ошибка": f"Слишком мало данных по '{ticker}' для расчёта."}
