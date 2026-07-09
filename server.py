@@ -41,9 +41,11 @@ def _get_all(url: str, params: dict, table: str, max_rows: int = 5000) -> list[d
     """
     Дочитать ВСЕ строки таблицы, а не только первую страницу.
 
-    Биржа отдаёт длинную историю кусками (страницами). Чтобы получить полную
-    картину, запрашиваем страницы одну за другой, пока они не закончатся.
+    Биржа отдаёт данные страницами по 100 строк. Если пришло меньше 100 —
+    значит это последняя страница, и лишний запрос делать не нужно
+    (лишние запросы биржа часто отклоняет по таймауту).
     """
+    page_size = 100
     all_rows: list[dict] = []
     offset = 0
     while True:
@@ -53,6 +55,9 @@ def _get_all(url: str, params: dict, table: str, max_rows: int = 5000) -> list[d
         if not page:
             break
         all_rows.extend(page)
+        # Страница неполная — данные закончились, больше не спрашиваем
+        if len(page) < page_size:
+            break
         offset += len(page)
         if len(all_rows) >= max_rows:
             break
